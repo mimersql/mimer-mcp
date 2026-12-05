@@ -40,6 +40,7 @@ from mimer_mcp_server.database import (
 )
 import logging
 import mimer_mcp_server.config as config
+from mimer_mcp_server.auth import StaticTokenAuthProvider
 from typing import Annotated, Literal
 import re
 
@@ -563,9 +564,17 @@ def main():
     if transport == "stdio":
         mcp.run()
     elif transport == "http":
-        host = os.getenv("MCP_HTTP_HOST", "0.0.0.0")
+        host = os.getenv("MCP_HTTP_HOST", "127.0.0.1")
         port = int(os.getenv("MCP_HTTP_PORT", "3333"))
-        logger.info(f"Starting MCP HTTP server on {host}:{port}")
+        if not config.MCP_HTTP_AUTH_TOKEN:
+            raise ValueError(
+                "MCP_HTTP_AUTH_TOKEN must be set when MCP_TRANSPORT=http. "
+                "The HTTP transport has no network-level restriction on who can "
+                "connect, so a bearer token is required to stop any client that "
+                "can reach the port from using the server's database credentials."
+            )
+        mcp.auth = StaticTokenAuthProvider(config.MCP_HTTP_AUTH_TOKEN)
+        logger.info(f"Starting MCP HTTP server on {host}:{port} (bearer token auth enabled)")
         mcp.run(transport="http", host=host, port=port)
     else:
         raise ValueError(f"Unknown MCP_TRANSPORT: {transport}")

@@ -46,3 +46,6 @@ DB_READONLY = os.getenv("DB_READONLY", "true")
 
 # Logging configuration
 LOG_LEVEL = os.getenv("MCP_LOG_LEVEL", "INFO") or "INFO"
+
+# HTTP transport configuration (only used when MCP_TRANSPORT=http)
+MCP_HTTP_AUTH_TOKEN = os.getenv("MCP_HTTP_AUTH_TOKEN")

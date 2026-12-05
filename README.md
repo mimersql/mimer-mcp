@@ -48,6 +48,12 @@ Mimer MCP Server can be configured using environment variables through `.env` fi
 | `DB_POOL_BLOCK` | `false` | Determines behavior when exceeding the maximum number of connections. If `true`, block and wait for a connection to become available; if `false`, raise an error when maxconnections is exceeded |
 | `DB_POOL_DEEP_HEALTH_CHECK` | `true` | If `true`, validates connection health before getting from pool (slower but more reliable) |
 | `MCP_LOG_LEVEL` | `INFO` | Logging level for the MCP server. Options: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `MCP_TRANSPORT` | `stdio` | Transport for the MCP server. `stdio` or `http` |
+| `MCP_HTTP_HOST` | `127.0.0.1` | Interface to bind to when `MCP_TRANSPORT=http`. Only change this if you understand the exposure (see warning below) |
+| `MCP_HTTP_PORT` | `3333` | Port to listen on when `MCP_TRANSPORT=http` |
+| `MCP_HTTP_AUTH_TOKEN` | *Required for `http`* | Bearer token clients must send (`Authorization: Bearer <token>`) when `MCP_TRANSPORT=http`. The server refuses to start in HTTP mode without it |
+
+> **Warning:** The `http` transport has no connection-level restriction beyond the bearer token above — any client that can reach the port and send that token gets every enabled tool, including `execute_query`/`execute_stored_procedure` running with the server's database credentials, and `create_index` and other write tools if `DB_READONLY=false`. Keep `MCP_HTTP_HOST` on `127.0.0.1` unless the port is otherwise firewalled, and treat `MCP_HTTP_AUTH_TOKEN` like a database password.
 
 ## Usage with VS Code
 
@@ -272,11 +278,11 @@ uv run fastmcp dev inspector src/mimer_mcp_server/server.py
 
 To run the Mimer SQL docker image and mimer-mcp-server using Docker compose, run:
 ```bash
-MCP_TRANSPORT=http docker compose up
+MCP_TRANSPORT=http MCP_HTTP_AUTH_TOKEN=<a-long-random-token> docker compose up
 ```
 
 or to run it as a daemon:
 ```bash
-MCP_TRANSPORT=http docker compose up -d
+MCP_TRANSPORT=http MCP_HTTP_AUTH_TOKEN=<a-long-random-token> docker compose up -d
 ```
-This way it is possible to call the mimer-mcp-server using HTTP and port 3333.
+This way it is possible to call the mimer-mcp-server using HTTP on port 3333, sending `Authorization: Bearer <a-long-random-token>` with each request. `docker-compose.yml` only publishes that port on `127.0.0.1`, so it is reachable from the host machine but not the rest of the network; the server also refuses to start in HTTP mode if `MCP_HTTP_AUTH_TOKEN` is not set.
